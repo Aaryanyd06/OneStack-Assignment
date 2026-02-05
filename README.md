@@ -1,5 +1,13 @@
 # Dynamic PDF Data Extraction & Storage System
 
+## 📦 Submission Artifacts
+
+- **Source Code (ZIP):**  
+  🔗 https://drive.google.com/file/d/1l7sewAchRzJTa8X7YpYJA5nRBEBUMvMS/view?usp=sharing
+
+- **Application Walkthrough (Video):**  
+  🎬 https://drive.google.com/file/d/1kn6U-2vAkN8XS7s453_EvaAiHFh3FRb8/view?usp=sharing  
+
 A complete full-stack system that allows users to upload PDF documents (Invoices, Balance Sheets, Financial Reports, etc.), automatically extract tabular data, dynamically store it in a database, and explore the extracted data through REST APIs and a web interface.
 
 The system is designed to be **schema-agnostic and fully dynamic**, meaning it can handle PDFs with unknown or changing structures without manual database migrations.
@@ -46,6 +54,10 @@ A simple UI to:
 - View extracted PDFs
 - Browse extracted tables
 - View table data
+
+### ✔ Data Analysis API  
+Provides an API endpoint to analyze extracted table data by dynamically detecting numeric columns and computing summary statistics such as minimum, maximum, and average values.
+
 
 ---
 
@@ -136,16 +148,23 @@ Response
     }
   ]
 }
-▶ Analyze Table Data
-GET /table/<table_name>/analysis
 
-Response
+▶ Analyze Extracted Table Data
 
+`GET /table/<table_name>/analysis`
+
+This endpoint analyzes the extracted data and returns:
+- total number of rows
+- numeric columns detected dynamically
+- basic statistics (min, max, average)
+
+**Response**
+```json
 {
-  "rows": 10,
-  "columns": ["amount"],
-  "numeric_columns": ["amount"],
-  "stats": {
+  "table": "invoice_table1",
+  "row_count": 10,
+  "numeric_columns": ["amount", "tax"],
+  "analysis": {
     "amount": {
       "min": 100,
       "max": 9000,
@@ -153,6 +172,7 @@ Response
     }
   }
 }
+
 🖥 Frontend Overview
 The React frontend provides:
 

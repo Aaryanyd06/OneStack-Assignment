@@ -13,8 +13,9 @@ CORS(app)
 UPLOAD_FOLDER = "uploads"
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
-
-# 🔹 Ensure metadata table exists
+# -------------------------------
+# Ensure metadata table exists
+# -------------------------------
 with engine.begin() as conn:
     conn.execute(text("""
         CREATE TABLE IF NOT EXISTS pdf_metadata (
@@ -25,6 +26,9 @@ with engine.begin() as conn:
     """))
 
 
+# -------------------------------
+# Upload PDF
+# -------------------------------
 @app.route("/upload", methods=["POST"])
 def upload_pdf():
     if "file" not in request.files:
@@ -65,6 +69,9 @@ def upload_pdf():
     })
 
 
+# -------------------------------
+# List PDFs
+# -------------------------------
 @app.route("/pdfs", methods=["GET"])
 def list_pdfs():
     with engine.connect() as conn:
@@ -79,10 +86,16 @@ def list_pdfs():
     return jsonify(result)
 
 
+# -------------------------------
+# Get table data (🔥 FIX HERE)
+# -------------------------------
 @app.route("/table/<table_name>", methods=["GET"])
 def get_table(table_name):
     with engine.connect() as conn:
-        result = conn.execute(text(f"SELECT * FROM {table_name}"))
+        # 🔥 BACKTICKS FIX THE SQL ERROR
+        result = conn.execute(
+            text(f"SELECT * FROM `{table_name}`")
+        )
         rows = result.fetchall()
         columns = list(result.keys())
 
@@ -92,6 +105,50 @@ def get_table(table_name):
     })
 
 
+# -------------------------------
+# Analyse table data (🔥 FIX HERE TOO)
+# -------------------------------
+@app.route("/table/<table_name>/analysis", methods=["GET"])
+def analyse_table(table_name):
+    with engine.connect() as conn:
+        result = conn.execute(
+            text(f"SELECT * FROM `{table_name}`")
+        )
+        rows = result.fetchall()
+        columns = list(result.keys())
+
+    row_count = len(rows)
+    numeric_columns = []
+    stats = {}
+
+    for col in columns:
+        values = []
+        for r in rows:
+            try:
+                v = float(r._mapping[col])
+                values.append(v)
+            except (TypeError, ValueError):
+                pass
+
+        if values:
+            numeric_columns.append(col)
+            stats[col] = {
+                "min": min(values),
+                "max": max(values),
+                "avg": round(sum(values) / len(values), 2)
+            }
+
+    return jsonify({
+        "table": table_name,
+        "row_count": row_count,
+        "numeric_columns": numeric_columns,
+        "analysis": stats
+    })
+
+
+# -------------------------------
+# Helper: unique PDF name
+# -------------------------------
 def get_unique_pdf_name(base_name, conn):
     rows = conn.execute(
         text("SELECT pdf_name FROM pdf_metadata WHERE pdf_name LIKE :n"),

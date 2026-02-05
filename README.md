@@ -1,149 +1,129 @@
 # Dynamic PDF Data Extraction & Storage System
 
-A full-stack application that allows users to upload PDF documents (Invoices, Balance Sheets, Financial Reports, etc.), extract structured tabular data, dynamically store it in a database, and explore the extracted data through REST APIs and a web interface.
+A complete full-stack system that allows users to upload PDF documents (Invoices, Balance Sheets, Financial Reports, etc.), automatically extract tabular data, dynamically store it in a database, and explore the extracted data through REST APIs and a web interface.
 
-The system automatically adapts to new PDF formats by updating the database schema at runtime based on extracted JSON keys.
-
----
-
-## Features
-
-- Upload PDFs through REST API or Web UI
-- Extract tables from PDFs using Camelot
-- Convert extracted tables into structured JSON
-- Dynamically create and update SQL tables
-- Store multiple PDFs and their extracted tables
-- View extracted tables in a React frontend
-- Analyze numeric columns via API
-- No manual database migrations required
+The system is designed to be **schema-agnostic and fully dynamic**, meaning it can handle PDFs with unknown or changing structures without manual database migrations.
 
 ---
 
-## Tech Stack
+## Description
 
-**Frontend**
-- React
-- Fetch API
-- Custom CSS
+This project is an **automated PDF data-extraction pipeline** that performs the following:
 
-**Backend**
-- Python
-- Flask
-- SQLAlchemy
+- Accepts PDF uploads via API or frontend UI
+- Extracts tables from PDFs
+- Converts extracted tables into structured JSON
+- Dynamically creates SQL tables based on extracted keys
+- Automatically updates table schemas when new keys appear
+- Stores all extracted data in a relational database
+- Exposes clean REST APIs to retrieve and analyze stored data
+- Provides a minimal React frontend to explore PDFs and tables
 
-**Database**
-- MySQL
-
-**PDF Processing**
-- Camelot (lattice + stream modes)
+The system is built to work with **any semi-structured PDF**, without requiring predefined schemas.
 
 ---
 
-## Project Structure
+## 🚀 Features
 
-project-root/
-│
-├── backend/
-│ ├── app.py
-│ ├── database.py
-│ ├── pdf_parser.py
-│ ├── schema_manager.py
-│ ├── uploads/
-│ ├── requirements.txt
-│
-├── frontend/
-│ ├── src/
-│ │ ├── components/
-│ │ │ ├── PdfExplorer.js
-│ │ │ └── TableViewer.js
-│ │ ├── api.js
-│ │ ├── App.js
-│ │ ├── theme.css
-│ │ └── App.css
-│ ├── package.json
-│
-└── README.md
+### ✔ Automatic Table Extraction  
+Uses **Camelot** (lattice + stream modes) to extract tables from text-based PDFs.
+
+### ✔ Dynamic Schema Creation  
+Each extracted table dynamically creates or updates a corresponding SQL table based on column names found in the PDF.
+
+### ✔ Schema Auto-Evolution  
+If a new PDF introduces new columns, the system automatically alters the existing table to accommodate them.
+
+### ✔ Clean JSON Conversion  
+Extracted tables are converted into normalized JSON before being inserted into the database.
+
+### ✔ REST APIs  
+APIs to upload PDFs, list extracted tables, retrieve table data, and analyze numeric columns.
+
+### ✔ Minimal React Frontend  
+A simple UI to:
+- Upload PDFs
+- View extracted PDFs
+- Browse extracted tables
+- View table data
+
+---
+
+## 🏗 System Architecture
+
+PDF Upload
+↓
+PDF Table Extraction (Camelot)
+↓
+JSON Conversion & Cleaning
+↓
+Dynamic SQL Table Creation
+↓
+MySQL Database
+↓
+REST APIs
+↓
+React Frontend
 
 
 ---
 
-## Local Setup Instructions
+## 🧠 How Dynamic Tables Work (Core Logic)
 
-### Prerequisites
+1. **PDF Upload**  
+   User uploads a PDF via `/upload`.
 
-Ensure the following are installed on your system:
+2. **Table Extraction**  
+   Camelot extracts all tables from the PDF.
 
-- Python 3.9 or later
-- Node.js 18 or later
-- MySQL 8.0 or later
-- Ghostscript (required by Camelot)
+3. **Data Normalization**  
+   - First row → headers  
+   - Remaining rows → row data  
+   - Headers sanitized for SQL compatibility  
 
-#### Install Ghostscript
+4. **Dynamic Table Creation**  
+   Each table is stored as:
+<pdf_name>_table1
+<pdf_name>_table2
 
-**Ubuntu**
-```bash
-sudo apt install ghostscript
-Mac (Homebrew)
 
-brew install ghostscript
-Windows
-Download from: https://www.ghostscript.com/download/
+5. **Schema Update**  
+- If new columns appear later, `ALTER TABLE` is applied automatically.
+- No migrations or predefined schemas are required.
 
-Backend Setup (Flask)
-cd backend
-python -m venv venv
-source venv/bin/activate    # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-Database Configuration
-Create a MySQL database:
+6. **Data Insertion**  
+Rows are inserted into their respective tables.
 
-CREATE DATABASE pdf_data;
-Update database.py if required:
+---
 
-DB_URL = "mysql+pymysql://<username>:<password>@localhost:3306/pdf_data"
-Run Backend Server
-python app.py
-Backend runs at:
+## 🧪 API Documentation
 
-http://127.0.0.1:5000
-Frontend Setup (React)
-cd frontend
-npm install
-npm start
-Frontend runs at:
+### ▶ Upload PDF
 
-http://localhost:3000
-API Documentation
-Upload PDF & Extract Tables
-Endpoint
+`POST /upload`
 
-POST /upload
-Request
+**Request**
+- Content-Type: `multipart/form-data`
+- Field: `file` (PDF)
 
-Content-Type: multipart/form-data
-
-Field: file (PDF)
-
-Response
-
+**Response**
+```json
 {
-  "pdf_name": "invoice",
-  "tables": ["invoice_table1", "invoice_table2"]
+"pdf_name": "invoice",
+"tables": ["invoice_table1", "invoice_table2"]
 }
-List Uploaded PDFs and Tables
-Endpoint
-
+▶ List All PDFs and Tables
 GET /pdfs
+
 Response
 
 {
   "invoice": ["invoice_table1"],
   "balance_sheet": ["balance_sheet_table1"]
 }
-Fetch Table Data
-Endpoint
-
+▶ Fetch Table Data
 GET /table/<table_name>
+
 Response
 
 {
@@ -156,10 +136,9 @@ Response
     }
   ]
 }
-Analyze Table Data
-Endpoint
-
+▶ Analyze Table Data
 GET /table/<table_name>/analysis
+
 Response
 
 {
@@ -174,12 +153,70 @@ Response
     }
   }
 }
-Dynamic Schema Design
-Tables are created dynamically using extracted JSON keys
+🖥 Frontend Overview
+The React frontend provides:
 
-New keys in subsequent uploads automatically alter the table schema
+PDF upload interface
 
-All data is stored as TEXT for flexibility
+List of uploaded PDFs
 
-No predefined schema or migrations required
+Clickable extracted tables
 
+Tabular display of stored data
+
+Frontend communicates with backend exclusively through REST APIs.
+
+📂 Project Structure
+project-root/
+│
+├── backend/
+│   ├── app.py
+│   ├── database.py
+│   ├── pdf_parser.py
+│   ├── schema_manager.py
+│   ├── uploads/
+│   └── requirements.txt
+│
+├── frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── PdfExplorer.js
+│   │   │   └── TableViewer.js
+│   │   ├── api.js
+│   │   ├── App.js
+│   │   ├── theme.css
+│   │   └── App.css
+│   └── package.json
+│
+└── README.md
+⚙ Installation & Local Setup
+Prerequisites
+Python 3.9+
+
+Node.js 18+
+
+MySQL 8+
+
+Ghostscript (required by Camelot)
+
+Backend Setup
+cd backend
+python -m venv venv
+source venv/bin/activate   # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+Create database:
+
+CREATE DATABASE pdf_data;
+Run backend:
+
+python app.py
+Backend runs on:
+
+http://127.0.0.1:5000
+Frontend Setup
+cd frontend
+npm install
+npm start
+Frontend runs on:
+
+http://localhost:3000

@@ -1,0 +1,7 @@
+Flask
+Flask-CORS
+camelot-py[cv]
+pdfplumber
+sqlalchemy
+pymysql
+pandas
